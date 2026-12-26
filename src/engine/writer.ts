@@ -31,7 +31,7 @@ export function writeLetter(rec: CaseRecord, policy: Policy, lines: LabelledLine
     }
   }
   for (const n of neededLines(findings, lines, mem.extra)) if (!used.has(n)) out.push(S(`This plan often asks for this item: ${quote(lines.find((x) => x.line_no === n)!)}`, n))
-  out.push(S(CLOSING), S(`Reviewed and signed by ${mem.signer || rec.doctor}.`))
+  out.push(S(CLOSING), S(`For review and signature by ${mem.signer || rec.doctor}.`))
   return out
 }
 export function writeAppeal(rec: CaseRecord, policy: Policy, lines: LabelledLine[], findings: Finding[], appealBy: string, ruleId: string, signer: string): { sentences: Sentence[]; key: number | null } {
@@ -45,7 +45,7 @@ export function writeAppeal(rec: CaseRecord, policy: Policy, lines: LabelledLine
     out.push(S(`The chart answers that reason${f ? ` with ${f.amount} days of care` : ''}: ${quote(lines.find((l) => l.line_no === key)!)}`, key))
   }
   for (const f of findings.filter((x) => x.result === 'met')) for (const n of f.lines) if (n !== key) out.push(S(`${policy.criteria.find((c) => c.id === f.criterion_id)!.short}: ${quote(lines.find((l) => l.line_no === n)!)}`, n))
-  out.push(S(`Please overturn the decision. This appeal is due by ${appealBy} (${ruleId}).`), S(`Reviewed and signed by ${signer || rec.doctor}.`))
+  out.push(S(`Please overturn the decision. This appeal is due by ${appealBy} (${ruleId}).`), S(`For review and signature by ${signer || rec.doctor}.`))
   return { sentences: out, key }
 }
 

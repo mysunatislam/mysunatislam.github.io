@@ -21,7 +21,7 @@ body { margin: 0; line-height: 1.55; overflow-wrap: anywhere; }
 :focus-visible { outline: 3px solid #b86e00; outline-offset: 2px; border-radius: 4px; }
 h1, h2, h3 { text-wrap: balance; line-height: 1.2; }
 @layer components {
-  .btn, .btn-p { @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-teal bg-white px-4 py-2 text-[15px] font-semibold text-teal no-underline hover:bg-mist ; }
+  .btn, .btn-p { overflow-wrap: normal; @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-teal bg-white px-4 py-2 text-[15px] font-semibold text-teal no-underline hover:bg-mist ; }
   .btn-p { @apply bg-teal text-white hover:bg-tealdk; }
   .btn:disabled, .btn-p:disabled { @apply cursor-not-allowed border-line bg-paper text-soft; }
   .field { @apply min-h-11 w-full rounded-lg border border-[#7b9198] bg-white px-3 py-2 text-base text-ink; }
