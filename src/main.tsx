@@ -12,7 +12,14 @@ import { Shell } from './ui/shell'
 import { act } from './store'
 const work = () => import('./pages/work'), info = () => import('./pages/info'), decks = () => import('./pages/decks'), admin = () => import('./pages/admin')
 type Mod = Record<string, React.ComponentType>
-const pick = (m: () => Promise<unknown>, k: string) => lazy(async () => ({ default: ((await m()) as Mod)[k] }))
+/** After a new deploy, an open page may ask for a file that is gone. Reload once, then show the error page. */
+const pick = (m: () => Promise<unknown>, k: string) => lazy(async () => {
+  try { const mod = (await m()) as Mod; try { sessionStorage.removeItem('fp.reload') } catch { /* storage blocked */ } return { default: mod[k] } } catch (e) {
+    let tried = true; try { tried = !!sessionStorage.getItem('fp.reload'); sessionStorage.setItem('fp.reload', '1') } catch { /* storage blocked */ }
+    if (!tried) { location.reload(); return new Promise<never>(() => {}) }
+    throw e
+  }
+})
 const P: [string, () => Promise<unknown>, string][] = [
   ['/', info, 'Landing'], ['/app', work, 'Queue'], ['/app/new', work, 'NewRequest'], ['/app/cases/:id', work, 'CasePage'], ['/app/letters', work, 'Letters'], ['/app/clock', work, 'ClockPage'], ['/app/appeals', work, 'Appeals'], ['/app/settings', work, 'SettingsPage'], ['/patient', work, 'PatientPage'],
   ['/features', info, 'Features'], ['/demo-user', info, 'DemoUser'], ['/demo-admin', info, 'DemoAdmin'], ['/data', info, 'DataPage'], ['/security', info, 'Security'], ['/architecture', info, 'Architecture'], ['/docs', info, 'Docs'], ['/prompt', info, 'PromptPage'], ['/launch', decks, 'Launch'], ['/presentation', decks, 'Presentation'], ['/pitchdeck', decks, 'PitchDeck'],

@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { CalendarClock, FileText, Gavel, ListChecks, Menu, PlusCircle, RotateCcw, Settings, Shield, User, X } from 'lucide-react'
-import { ROLE_NAME, ROLES } from '../engine/roles'
+import { can, ROLE_NAME, ROLES, type Action } from '../engine/roles'
 import type { Role } from '../engine/types'
 import { ALL_ROUTES, CASE_ROUTES, ROUTES } from '../routes'
 import { act, clockLabel, loadError, useNotice, useStore, type Lang } from '../store'
@@ -24,12 +24,19 @@ export const TOURS = {
     ['/app/appeals', 'Open PA-104 and click "Build appeal". The chart line answers the denial reason.'],
   ],
   admin: [
-    ['/admin/rules', 'Click "Approve 24-hour drug scenario". PA-105 moves to the top of the queue.'],
+    ['/admin/rules', 'Click "Open this step", then "Approve 24-hour drug scenario". PA-105 moves to the top of the queue.'],
     ['/audit', 'Your approval is a new row. Click "Verify chain", then "Tamper with a copy".'],
     ['/admin', 'Choose "AI off". Every screen still works by hand.'],
   ],
 } as const
 
+/** What a page needs. If the role lacks it, the page says whose view it opens as. */
+const NEED: [RegExp, Action][] = [[/^\/app/, 'view_cases'], [/^\/admin\/rules/, 'approve_rule'], [/^\/admin\/users/, 'manage_users'], [/^\/admin/, 'change_ai'], [/^\/audit/, 'view_audit']]
+function RoleNote({ path }: { path: string }) {
+  const role = useStore((s) => s.role), need = NEED.find(([re]) => re.test(path))?.[1]
+  const as = need && !can(role, need) ? (['coordinator', 'admin', 'steward'] as Role[]).find((r) => can(r, need)) : null
+  return as ? <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg bg-mist px-3 py-2 text-tealdk"><p className="min-w-0 flex-1">The role "{ROLE_NAME[role]}" cannot use this page, so the demo opens it as "{ROLE_NAME[as]}".</p><button className="btn" onClick={() => act.role(as)}>Switch role</button></div> : null
+}
 function Tour() {
   const t = useStore((s) => s.tour); const nav = useNavigate()
   if (!t) return null
@@ -49,10 +56,10 @@ export function Shell() {
     <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">Skip to content</a>
     <header className="border-b border-line bg-white">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 sm:px-6">
-        <Link to="/" className="mr-auto inline-flex min-h-11 items-center gap-2 text-lg font-bold text-tealdk no-underline"><img src="/icon.svg" alt="" width="28" height="28" />FirstPass</Link>
+        <Link to="/" className="mr-auto inline-flex min-h-11 items-center gap-2 text-lg font-bold text-tealdk no-underline lg:invisible"><img src="/icon.svg" alt="" width="28" height="28" />FirstPass</Link>
         <button className="btn" onClick={() => { act.reset(); }}><RotateCcw size={17} aria-hidden />Reset demo</button>
-        <div className="flex w-full gap-2 sm:w-auto"><label className="min-w-0 flex-1"><span className="sr-only">Role</span><select className="field" value={role} onChange={(e) => { act.role(e.target.value as Role); if (e.target.value === 'patient') nav('/patient') }}>{ROLES.map((r) => <option key={r} value={r}>{ROLE_NAME[r]}</option>)}</select></label>
-        <label className="min-w-0 flex-1"><span className="sr-only">Language</span><select className="field" value={lang} onChange={(e) => act.lang(e.target.value as Lang)}><option value="en">English</option><option value="es" lang="es">Español</option><option value="bn" lang="bn">বাংলা</option></select></label></div>
+        <div className="flex w-full gap-2 sm:w-auto"><label className="min-w-0 flex-1 sm:w-52 sm:flex-none"><span className="sr-only">Role</span><select className="field" value={role} onChange={(e) => { act.role(e.target.value as Role); if (e.target.value === 'patient') nav('/patient') }}>{ROLES.map((r) => <option key={r} value={r}>{ROLE_NAME[r]}</option>)}</select></label>
+        <label className="min-w-0 flex-1 sm:w-32 sm:flex-none"><span className="sr-only">Language</span><select className="field" value={lang} onChange={(e) => act.lang(e.target.value as Lang)}><option value="en">English</option><option value="es" lang="es">Español</option><option value="bn" lang="bn">বাংলা</option></select></label></div>
       </div>
       <p className="border-t border-line bg-mist px-4 py-1 text-sm text-tealdk sm:px-6">Demo clock: {clockLabel} New York. Synthetic data; nothing is sent.{scenario && <b> Scenario on: proposed 24-hour drug rule.</b>}{ai === 'off' && <b> AI is off.</b>}</p>
     </header>
@@ -61,7 +68,7 @@ export function Shell() {
       {SIDE.map(([k, to, I]) => <Link key={to} to={to} aria-current={on(to) ? 'page' : undefined} className={cx('flex min-h-11 items-center gap-3 rounded-lg px-3 font-medium text-white no-underline hover:bg-teal', on(to) && 'bg-teal underline')}><I size={19} aria-hidden />{n[k]}</Link>)}
       <div className="mt-3 border-t border-[#2d6877] pt-3">{['/features', '/audit', '/data', '/security', '/architecture', '/docs'].map((p) => <NavLink key={p} to={p} className="flex min-h-11 items-center rounded-lg px-3 text-white no-underline hover:bg-teal">{ROUTES.find((r) => r[0] === p)![1].replace(' F1 to F10', '')}</NavLink>)}</div>
     </nav>
-    <main id="main" ref={main} tabIndex={-1} className="mx-auto max-w-6xl px-4 py-5 outline-none sm:px-6"><Tour />{loadError && <p role="alert" className="mb-4 rounded-lg bg-amberbg p-3 text-amber">Saved demo data could not be read, so fresh sample data is shown. Nothing else is needed.</p>}<Suspense fallback={<Loading what="Opening the page" />}><Outlet /></Suspense></main>
+    <main id="main" ref={main} tabIndex={-1} className="mx-auto max-w-6xl px-4 py-5 outline-none sm:px-6"><Tour /><RoleNote path={path} />{loadError && <p role="alert" className="mb-4 rounded-lg bg-amberbg p-3 text-amber">Saved demo data could not be read, so fresh sample data is shown. Nothing else is needed.</p>}<Suspense fallback={<Loading what="Opening the page" />}><Outlet /></Suspense></main>
     <footer id="all-pages" className="mt-8 border-t border-line bg-white px-4 py-6 sm:px-6">
       <nav aria-label="All pages" className="flex flex-wrap gap-x-5">{ROUTES.map(([p, t]) => <Link key={p} to={p} className="tlink">{p === '/' ? 'Home' : t}</Link>)}</nav>
       <details className="mt-1"><summary className="tlink cursor-pointer">All 18 case pages</summary><div className="flex flex-wrap gap-x-5">{CASE_ROUTES.map(([p, t]) => <Link key={p} to={p} className="tlink">{t}</Link>)}</div></details>

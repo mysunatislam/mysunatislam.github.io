@@ -11,8 +11,10 @@ import { DEMO_NOW, localToUtc, parseDates, parseDuration } from '../src/engine/d
 import { appealDeadline, decisionDeadline } from '../src/engine/deadline'
 import { guardLetter, guardPatient } from '../src/engine/guard'
 import { checkInput } from '../src/engine/privacy'
-import { baseModel, polarity } from '../src/engine/reader'
+import { safeClosing } from '../src/engine/ondevice'
+import { baseModel, polarity, readLine } from '../src/engine/reader'
 import { runRelay, validFindings } from '../src/engine/relay'
+import { recheck } from '../src/engine/recheck'
 import { can } from '../src/engine/roles'
 import { patientMessage } from '../src/engine/writer'
 import type { CaseRecord, LabelledLine } from '../src/engine/types'
@@ -63,6 +65,14 @@ describe('text rules', () => {
   it.each([['Denies saddle numbness; new urinary retention since Friday', 'present'], ['No fever, new urinary retention since Friday', 'present'], ['negative for saddle anesthesia', 'absent'], ['possible infection', 'possible'], ['cannot pass urine', 'present']])('warning sign: %s', (t, p) => expect(polarity(t, 'warning_sign')).toBe(p))
   it('"without improvement" is not a denial of therapy', () => expect(polarity('completed six weeks of therapy without improvement', 'nonsurgical_care')).toBe('present'))
   it('dates and lengths', () => { expect(parseDates('2 Nov to 4 Dec 2026')).toEqual(['2026-11-02', '2026-12-04']); expect(parseDates('PT 10/20/26 to 12/8/26')).toEqual(['2026-10-20', '2026-12-08']); expect(parseDuration('PT x6 wks')).toBe(42); expect(parseDuration('completed six weeks')).toBe(42) })
+})
+describe('safety', () => {
+  const read = (t: string) => readLine(baseModel(), { line_no: 1, text: t })
+  it.each(['New loss of bladder control since yesterday.', 'Fever of 39 with back pain.', 'History of breast cancer with new back pain.'])('raises a warning: %s', (t) => expect(read(t).warning_present).toBe(true))
+  it('warning words under another label need a person', () => { const l = read('Plan: MRI today because of new bladder loss and fever.'); expect(l.warning_present || (l.warning_words && l.needs_review)).toBe(true); expect(read('Naproxen 500 mg daily, no fever.').warning_words).toBe(false) })
+  it('no sample line has unread warning words', () => { for (const c of CASES) expect(run(c.id).lines.filter((l) => l.warning_words)).toEqual([]) })
+  it('an approval is checked again when the date, code or plan changes', () => { const a = { code: '62323', plan: 'hudson', ends: '2027-01-15' }; expect(recheck(a, { ...a, visit: '2027-01-15' })).toEqual([]); expect(recheck(a, { ...a, visit: '2027-01-22' })).toHaveLength(1); expect(recheck(a, { code: '72148', plan: 'harbor', visit: '2027-01-10' })).toHaveLength(2); expect(recheck(a, { ...a, visit: '' })).toEqual(['Enter the visit date.']) })
+  it('on-device wording is refused if it adds facts', () => { expect(safeClosing('Thank you for your review. Please call us with questions.')).toBe(true); expect(safeClosing('The patient needs this scan urgently.')).toBe(false); expect(safeClosing('Please answer in 3 days.')).toBe(false) })
 })
 describe('data and controls', () => {
   it('need check', () => { expect(needCheck('harbor', '72100').text).toBe('No authorization needed'); expect(needCheck('harbor', '72148').text).toBe('Authorization needed: 5 criteria'); expect(needCheck('harbor', 'J0139').need).toBe('unknown') })

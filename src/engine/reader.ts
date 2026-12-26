@@ -98,11 +98,13 @@ export function readLine(model: Model, line: ChartLine, limit = 0.7): LabelledLi
   if (ignored) return { ...line, label: 'other', polarity: 'present', dates: [], confidence: 1, evidence_words: [], needs_review: false, ignored_instruction: true, warning_present: false }
   const c = classify(model, line.text)
   const pol = polarity(line.text, c.label)
-  return { ...line, ...c, polarity: pol, dates: parseDates(line.text), needs_review: c.confidence < limit, ignored_instruction: false, warning_present: c.label === 'warning_sign' && pol === 'present' }
+  // Safety net: if the model gives another label but warning words are present, a person must look.
+  const warning_words = c.label !== 'warning_sign' && new RegExp(CONCEPT.warning_sign!.source, 'i').test(line.text) && polarity(line.text, 'warning_sign') === 'present'
+  return { ...line, ...c, polarity: pol, dates: parseDates(line.text), warning_words, needs_review: c.confidence < limit || warning_words, ignored_instruction: false, warning_present: c.label === 'warning_sign' && pol === 'present' }
 }
 export function relabel(line: LabelledLine, label: Label): LabelledLine {
   const pol = polarity(line.text, label)
-  return { ...line, label, polarity: pol, confidence: 1, needs_review: false, by_hand: true, evidence_words: [], warning_present: label === 'warning_sign' && pol === 'present' }
+  return { ...line, label, polarity: pol, confidence: 1, needs_review: false, by_hand: true, warning_words: false, evidence_words: [], warning_present: label === 'warning_sign' && pol === 'present' }
 }
 
 export interface EvalScore { correct: number; total: number; byStyle: Record<Style, { correct: number; total: number; pct: number }>; polarityCorrect: number; warningErrors: number; misses: { text: string; want: Label; got: Label }[] }

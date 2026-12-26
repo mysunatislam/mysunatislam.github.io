@@ -29,11 +29,11 @@ export function Empty({ title, children }: { title: string; children: ReactNode 
 export const Loading = ({ what = 'Loading' }: { what?: string }) => <p role="status" className="p-4 text-soft">{what}. This should take a second.</p>
 export const Pre = ({ children, label }: { children: string; label: string }) => <pre tabIndex={0} aria-label={label} className="max-h-96 overflow-auto rounded-lg bg-tealdk p-3 text-[13px] leading-relaxed whitespace-pre-wrap text-white">{children}</pre>
 /** "Why?" shows the audit record behind a result. */
-export function Why({ steps, agent, extra }: { steps?: Step[]; agent: string; extra?: unknown }) {
+export function Why({ steps, agent, extra, input, rules }: { steps?: Step[]; agent: string; extra?: unknown; input?: string; rules?: string[] }) {
   const [open, setOpen] = useState(false); const id = useId()
   const s = steps?.find((x) => x.agent === agent)
   return <div><button className="inline-flex min-h-11 cursor-pointer items-center px-1 font-semibold text-teal underline underline-offset-2" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>Why?</button>
-    {open && <div id={id} className="mb-2">{s || extra ? <Pre label="Step record">{JSON.stringify({ agent, input_id: s?.input_id, output: extra ?? s?.output, confidence: (extra as { confidence?: number })?.confidence ?? s?.confidence ?? null, rule_ids: s?.rule_ids ?? [], ms: s?.ms ?? null, approved_by: s?.approved_by ?? null }, null, 1)}</Pre> : <p className="text-soft">Read the chart first. The record is written then.</p>}</div>}</div>
+    {open && <div id={id} className="mb-2">{s || extra ? <Pre label="Step record">{JSON.stringify({ agent, input_id: s?.input_id ?? input, output: extra ?? s?.output, confidence: (extra as { confidence?: number })?.confidence ?? s?.confidence ?? null, rule_ids: s?.rule_ids ?? rules ?? [], ms: s?.ms ?? null, approved_by: s?.approved_by ?? null }, null, 1)}</Pre> : <p className="text-soft">Read the chart first. The record is written then.</p>}</div>}</div>
 }
 export function useJson<T>(url: string) {
   const [d, setD] = useState<{ data: T | null; err: boolean; loading: boolean }>({ data: null, err: false, loading: true })

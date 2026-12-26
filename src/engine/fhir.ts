@@ -1,7 +1,7 @@
 import { CODES, planOf } from '../data/policies'
 import type { CaseRecord, LabelledLine } from './types'
 /** Draft FHIR R4 Bundle. It is not validated and is never sent anywhere. */
-export function buildPacket(rec: CaseRecord, lines: LabelledLine[], attach: number[], signer: string, due: string | null) {
+export function buildPacket(rec: CaseRecord, lines: LabelledLine[], attach: number[], signer: string, due: string | null, letter: string[] | null = null) {
   const ref = (t: string) => `${t}/${rec.id}`
   const res = (resourceType: string, body: object) => ({ fullUrl: `urn:firstpass:${resourceType}:${rec.id}`, resource: { resourceType, id: rec.id, ...body } })
   return {
@@ -12,6 +12,7 @@ export function buildPacket(rec: CaseRecord, lines: LabelledLine[], attach: numb
       res('Coverage', { status: 'active', beneficiary: { display: rec.alias }, payor: [{ display: planOf(rec.plan).name }] }),
       res('ServiceRequest', { status: 'active', intent: 'order', code: { text: CODES[rec.code].name, coding: [{ code: rec.code }] }, subject: { display: rec.alias }, requester: { display: rec.doctor } }),
       res('DocumentReference', { status: 'current', description: 'Only the chart lines this request needs', content: lines.filter((l) => attach.includes(l.line_no)).map((l) => ({ attachment: { contentType: 'text/plain', title: `L${l.line_no}: ${l.text}` } })) }),
+      ...(letter ? [{ fullUrl: `urn:firstpass:DocumentReference:${rec.id}-letter`, resource: { resourceType: 'DocumentReference', id: `${rec.id}-letter`, status: 'current', description: 'Letter approved by a doctor', content: [{ attachment: { contentType: 'text/plain', title: letter.join(' ') } }] } }] : []),
     ],
   }
 }

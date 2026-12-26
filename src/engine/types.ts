@@ -50,6 +50,8 @@ export interface LabelledLine extends ChartLine {
   /** Warning phrases found present, by segment. */
   warning_present: boolean
   by_hand?: boolean
+  /** The model gave another label, but the text holds warning words. A person must look. */
+  warning_words?: boolean
 }
 export interface Finding { criterion_id: string; result: Result; line_no: number | null; lines: number[]; amount: number | null; needed: number | null; note: string }
 export interface Gap { criterion_id: string; headline: string; who: string; question: string }
@@ -68,7 +70,7 @@ export interface CaseRecord {
   attested?: { by: string; at: string }
   denial?: { notice_date: string; reason: string }
   info?: { item: string; answer_by: string; line_no: number | null }
-  recheck?: string
+  approval?: { ends: string; visit: string }
   part2_consent?: boolean
   note?: string
 }
