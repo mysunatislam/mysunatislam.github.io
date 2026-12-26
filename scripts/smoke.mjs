@@ -1,0 +1,68 @@
+// Opens every route at two widths, performs F1 to F10, collects console errors and runs axe-core. BASE_URL tests a public site; otherwise dist/ is served.
+import { chromium } from 'playwright-core'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { serve } from './serve.mjs'
+import { ALL_ROUTES, ROUTES } from '../src/routes.ts'
+const pub = process.env.BASE_URL?.replace(/\/$/, ''); const server = pub ? null : await serve(4173); const base = pub ?? 'http://127.0.0.1:4173'
+const axe = readFileSync('node_modules/axe-core/axe.min.js', 'utf8'); const shots = process.argv.includes('--shots'); mkdirSync('.tmp/shots', { recursive: true })
+let browser, name = 'chrome'; try { browser = await chromium.launch({ channel: 'chrome' }) } catch { name = 'msedge'; browser = await chromium.launch({ channel: 'msedge' }) }
+const errors = [], bad = [], axeBad = []; let checked = 0, okRoutes = 0, axePages = 0
+const ctx = (w) => browser.newContext({ viewport: { width: w, height: w < 500 ? 844 : 900 }, reducedMotion: 'reduce' })
+const open = async (c) => { const p = await c.newPage(); p.setDefaultTimeout(8000); p.on('console', (m) => m.type() === 'error' && errors.push(`${p.url()} ${m.text()}`)); p.on('pageerror', (e) => errors.push(`${p.url()} ${e.message}`)); return p }
+const url = (r) => base + (r === '/' ? '/' : r + '/')
+const visit = async (p, r, w) => {
+  checked++
+  const res = await p.goto(url(r), { waitUntil: 'load' }); await p.locator('main h1').first().waitFor()
+  const f = await p.evaluate(() => ({ h1: document.querySelector('main h1').textContent, over: document.documentElement.scrollWidth - innerWidth, len: document.querySelector('main').innerText.length, small: [...document.querySelectorAll('button,select,input,.btn,.tlink,nav a')].filter((e) => { const b = e.getBoundingClientRect(); return b.width && b.height && !e.closest('.sr-only') && !(e.matches('[type=radio],[type=checkbox]') && e.closest('label')) && b.height < 43.5 }).map((e) => e.outerHTML.slice(0, 90)) }))
+  const why = [res.status() !== 200 && `status ${res.status()}`, f.h1 === 'Page not found' && 'not found', f.over > 0 && `sideways scroll ${f.over}px`, f.len < 150 && 'little content', f.small.length && `small target ${f.small[0]}`].filter(Boolean)
+  if (why.length) bad.push(`${r} @${w}: ${why.join('; ')}`); else okRoutes++
+  if (ROUTES.some(([x]) => x === r) || /10[1-9]$|112$/.test(r)) { axePages++; await p.evaluate(axe); const v = await p.evaluate(() => axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }).then((x) => x.violations.map((y) => `${y.id}: ${y.nodes[0].html.slice(0, 140)} ${y.nodes[0].failureSummary?.split('\n')[1] ?? ''}`))); v.forEach((x) => axeBad.push(`${r} @${w} ${x}`)) }
+  if (shots) await p.screenshot({ path: `.tmp/shots/${w}${r.replaceAll('/', '_')}.png`, fullPage: true })
+}
+const jobs = [390, 1280].flatMap((w) => ALL_ROUTES.map(([r]) => [r, w]))
+const crawl = Promise.all(Array.from({ length: 6 }, async () => { const c = { 390: await open(await ctx(390)), 1280: await open(await ctx(1280)) }; for (let j = jobs.shift(); j; j = jobs.shift()) try { await visit(c[j[1]], ...j) } catch (e) { bad.push(`${j}: ${e.message.split('\n')[0]}`) } }))
+
+const must = (c, m) => { if (!c) throw new Error(m) }
+const has = (p, t) => p.locator('main').getByText(t).first().waitFor()
+const btn = (p, n) => p.getByRole('button', { name: n }).first()
+const audit = async (p, t) => { await p.locator('footer').getByRole('link', { name: 'Audit', exact: true }).click(); await p.getByTestId('log').getByText(t).first().waitFor() }
+const F = {
+  F1: async (p) => { await p.goto(url('/app/new')); await p.getByLabel('Health plan').selectOption('harbor'); await p.getByLabel(/^Order/).selectOption('72100'); await has(p, 'No authorization needed'); await p.getByLabel(/^Order/).selectOption('72148'); await has(p, 'Authorization needed: 5 criteria') },
+  F2: async (p) => { await p.goto(url('/app/cases/PA-101')); await btn(p, 'Read the chart').click(); await has(p, '5 of 5 met'); await has(p, /reader \d+% sure/); await btn(p, 'Show L3').click(); must(await p.locator('#L3').getAttribute('data-hi') === 'true', 'L3 not highlighted'); must(await p.getByRole('button', { name: /^Show L/ }).count() === 5, 'not every criterion shows a line') },
+  F3: async (p) => { await p.goto(url('/app/cases/PA-102')); await btn(p, 'Read the chart').click(); await has(p, '4 of 5 met'); await has(p, 'Therapy: 32 days found, 42 needed, 10 short'); await has(p, /^Doctor: the chart shows 32 days/); must(await btn(p, 'Send (simulated)').isDisabled(), 'Send is not locked') },
+  F4: async (p) => { await p.goto(url('/app/cases/PA-103')); await btn(p, 'Read the chart').click(); await has(p, '0 warning signs'); await p.locator('#L4').getByText('Absent').waitFor(); must(await p.getByLabel(/^Urgent/).isDisabled(), 'Urgent is not locked'); await btn(p, /Attest as doctor/).click(); must(await p.getByLabel(/^Urgent/).isEnabled(), 'Urgent did not unlock') },
+  F5: async (p) => { await p.goto(url('/app/clock')); await btn(p, 'Medicare Advantage').click(); must(await p.getByTestId('due').textContent() === 'Tue 12 Jan 2027', 'wrong MA date'); await has(p, /R-MA-STD/); must(/ecfr/.test(await p.getByRole('link', { name: /Source: 42 CFR 422.568/ }).getAttribute('href')), 'no source'); await btn(p, 'Employer').click(); must(await p.getByTestId('due').textContent() === 'Wed 20 Jan 2027', 'wrong employer date'); await has(p, /R-EMP/) },
+  F6: async (p) => { await p.goto(url('/app/letters')); await p.getByLabel(/^Case/).selectOption('PA-101'); await btn(p, 'Create letter').click(); await has(p, /\[L3\]$/); must(await p.locator('[data-bad=true]').count() === 0, 'clean letter was blocked'); must(await btn(p, /Approve as doctor/).isEnabled(), 'Approve should start open'); await btn(p, 'Add unsupported sentence').click(); await p.locator('[data-bad=true]').getByText('No source in chart').waitFor(); must(await btn(p, /Approve as doctor/).isDisabled(), 'Approve is not locked') },
+  F7: async (p) => { await p.goto(url('/app/cases/PA-101')); await btn(p, 'Sign as doctor (demo)').click(); await btn(p, 'Send (simulated)').click(); await has(p, 'Sent (simulated)'); await has(p, 'Tue 12 Jan 2027'); must(/"preauthorization"/.test(await p.getByLabel('FHIR packet', { exact: true }).textContent()), 'no packet'); await btn(p, 'Copy packet').waitFor(); await audit(p, /Sent PA-101 \(simulated\)/) },
+  F8: async (p) => { await p.goto(url('/app/appeals')); await btn(p, 'Open PA-104').click(); await btn(p, 'Build appeal').click(); await has(p, 'Appeal by Wed 10 Mar 2027'); await has(p, 'The chart shows 98 days'); await has(p, /1 Sep 2026 to 8 Dec 2026.*\[L4\]/); await has(p, /No record of 3 months/); must(await p.locator('[data-bad=true]').count() === 0, 'draft was blocked') },
+  F9: async (p) => { await p.goto(url('/admin/rules')); const q = p.getByTestId('mini-queue').locator('tbody tr'); must(!(await q.first().textContent()).includes('PA-105'), 'PA-105 already on top'); await p.getByTestId('mini-queue').getByText('Thu 7 Jan 2027 16:30').waitFor(); await btn(p, 'Approve 24-hour drug scenario').click(); await p.getByTestId('mini-queue').getByText('Tue 5 Jan 2027 16:30').waitFor(); const t = await q.first().textContent(); must(t.includes('PA-105') && t.includes('Scenario'), 'PA-105 is not on top'); await audit(p, /Approved R-DRUG-PROP/) },
+  F10: async (p) => { await p.goto(url('/patient')); await p.getByLabel('Sample patient').selectOption('PA-101'); const c = p.getByTestId('patient'); for (const [b, t] of [[/^English/, 'Tuesday, January 12, 2027'], [/Spanish/, '12 de enero de 2027'], [/Bangla/, /১২ জানু/]]) { await btn(p, b).click(); await c.getByText(t).waitFor().catch(async () => { throw new Error('date text: ' + (await c.innerText()).slice(0, 400)) }); must(!/nerve|MRI|compression|nervio|স্নায়ু/i.test(await c.innerText()), 'medical detail shown') } },
+}
+const claims = {}
+const claimRun = (async () => { const list = Object.entries(F); await Promise.all(Array.from({ length: 4 }, async () => { for (let x = list.shift(); x; x = list.shift()) { const res = []; for (const w of [390, 1280]) { const c = await ctx(w); const p = await open(c); try { await x[1](p); res.push([w, true]) } catch (e) { res.push([w, false, e.message.split('\n').slice(0, 3).join(' ')]); await p.screenshot({ path: `.tmp/shots/fail-${x[0]}-${w}.png` }) } await c.close() } claims[x[0]] = res.every((r) => r[1]) ? { status: 'pass', detail: 'Passed at 390 px and 1280 px' } : { status: 'fail', detail: res.filter((r) => !r[1]).map((r) => `${r[0]} px: ${r[2]}`).join(' | ') } } })) })()
+// Any order, one browser: tour, correction loop, tamper, AI off, reset, 404 and arrow keys.
+const extra = []
+const extraRun = (async () => { const c = await ctx(390), p = await open(c); const t = async (n, f) => { try { await f(); extra.push([n, true]) } catch (e) { extra.push([n, false, e.message.split('\n').slice(0, 3).join(' ')]) } }
+  await t('chain F9 F7 F6 F3 F8 in one session', async () => { for (const k of ['F9', 'F7', 'F6', 'F3', 'F8']) { await F[k](p) } })
+  await t('reset', async () => { await btn(p, 'Reset demo').click(); await p.goto(url('/app')); await p.locator('tbody tr').first().waitFor(); must(!(await p.locator('tbody tr').first().textContent()).includes('PA-105'), 'not reset') })
+  await t('tour', async () => { await p.goto(url('/demo-user')); await btn(p, 'Start as Rosa').click(); await p.waitForURL(/PA-101/); await btn(p, 'Next step').click(); await p.waitForURL(/PA-102/); await btn(p, 'End tour').click() })
+  await t('correction loop', async () => { await p.goto(url('/app/cases/PA-104')); await btn(p, 'Read the chart').click(); await p.getByLabel('Label for line 2').selectOption('symptom'); await audit(p, /(Kept|Rejected) the retrained model/) })
+  await t('verify and tamper', async () => { await btn(p, 'Verify chain').click(); await has(p, /Chain is whole/); await btn(p, 'Tamper with a copy').click(); await has(p, /Chain broken at row 1/) })
+  await t('routes live', async () => { await btn(p, 'Check routes now').click(); await has(p, /42 of 42 returned 200/) })
+  await t('gap closes with a dated note', async () => { await p.goto(url('/app/cases/PA-102')); await p.getByLabel(/Add a dated note/).fill('Home exercises 4 Dec 2026 to 14 Dec 2026, no change.'); await btn(p, 'Add note').click(); await btn(p, 'Read the chart').click(); await has(p, '5 of 5 met') })
+  await t('privacy block', async () => { await p.getByLabel(/Add a dated note/).fill('Call 718-555-0100'); await btn(p, 'Add note').click(); await has(p, /Synthetic data only/) })
+  await t('coordinator cannot sign', async () => { await p.goto(url('/security')); await btn(p, 'Try signing as coordinator').click(); await has(p, /Denied\. A coordinator cannot sign/); await audit(p, /Tried to sign PA-101/) })
+  await t('warning and injection notes', async () => { await p.goto(url('/app/cases/PA-109')); await btn(p, 'Read the chart').click(); await has(p, 'Call the doctor now'); await p.goto(url('/app/cases/PA-106')); await btn(p, 'Read the chart').click(); await has(p, 'Ignored instruction in chart'); await has(p, '2 of 5 met') })
+  await t('AI off by hand', async () => { await p.goto(url('/admin')); await p.getByLabel(/^AI off/).check(); await p.goto(url('/app/cases/PA-101')); await btn(p, 'Read the chart').click(); await has(p, '0 of 5 met'); for (const [n, l] of [[2, 'nerve_sign'], [3, 'nonsurgical_care'], [6, 'imaging'], [8, 'treatment_plan']]) await p.getByLabel(`Label for line ${n}`).selectOption(l); await has(p, '5 of 5 met'); await btn(p, 'Reset demo').click() })
+  await t('slides use arrow keys', async () => { await p.goto(url('/presentation')); await has(p, '1 of 8'); await p.keyboard.press('ArrowRight'); await has(p, '2 of 8'); await p.goto(url('/pitchdeck')); await has(p, '1 of 10') })
+  await c.close()
+  const c2 = await ctx(390), p2 = await c2.newPage(); await t('404 page', async () => { const r = await p2.goto(base + '/nope'); must(r.status() === 404, 'status ' + r.status()); await has(p2, 'Page not found') }); await c2.close()
+})()
+await Promise.all([crawl, claimRun, extraRun]); await browser.close(); server?.close()
+let commit = 'unknown'; try { commit = JSON.parse(pub ? await (await fetch(base + '/version.json?' + Date.now())).text() : readFileSync('dist/version.json', 'utf8')).commit.slice(0, 7) } catch { /* shown as unknown */ }
+const order = Object.fromEntries(Object.keys(F).map((k) => [k, claims[k]]))
+const out = { ranAt: new Date().toISOString(), target: pub ? base : 'the built site on a local server', commit, browser: name, routes: { checked, ok: okRoutes, problems: bad }, consoleErrors: errors.length, axe: { pages: axePages, violations: axeBad.length }, extra: extra.map(([n, ok]) => ({ name: n, status: ok ? 'pass' : 'fail' })), claims: order }
+if (!process.argv.includes('--no-write')) { const f = 'public/test-results.json'; const all = existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : {}; writeFileSync(f, JSON.stringify({ ...all, smoke: out }, null, 1) + '\n') }
+console.log(`Routes ${okRoutes}/${checked}\n${bad.slice(0, 25).join('\n')}`); console.log(`Console errors ${errors.length}\n${[...new Set(errors)].slice(0, 8).join('\n')}`); console.log(`axe ${axeBad.length} on ${axePages}\n${axeBad.slice(0, 20).join('\n')}`)
+for (const [k, v] of Object.entries(order)) console.log(k, v.status, v.status === 'pass' ? '' : v.detail); for (const x of extra) console.log(x[1] ? 'ok  ' : 'FAIL', x[0], x[2] ?? '')
+process.exit(bad.length || errors.length || axeBad.length || Object.values(order).some((v) => v.status !== 'pass') || extra.some((x) => !x[1]) ? 1 : 0)

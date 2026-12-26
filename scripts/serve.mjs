@@ -7,6 +7,6 @@ export const serve = (port = 4173) => new Promise((ok) => { const s = createServ
   let f = join('dist', normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)))
   if (existsSync(f) && statSync(f).isDirectory()) f = join(f, 'index.html')
   const hit = f.startsWith('dist') && existsSync(f)
-  r.writeHead(hit ? 200 : 404, { 'content-type': T[extname(hit ? f : '.html')] ?? 'application/octet-stream' }); r.end(readFileSync(hit ? f : 'dist/404.html'))
+  r.writeHead(hit ? 200 : 404, { 'content-type': T[extname(hit ? f : 'x.html')] ?? 'application/octet-stream' }); r.end(readFileSync(hit ? f : 'dist/404.html'))
 }).listen(port, '127.0.0.1', () => ok(s)) })
 if (process.argv[1]?.endsWith('serve.mjs')) { await serve(); console.log('http://127.0.0.1:4173') }

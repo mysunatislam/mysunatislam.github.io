@@ -1,6 +1,6 @@
 {
  "unit": {
-  "ranAt": "2026-12-26T11:25:32.051Z",
+  "ranAt": "2026-12-26T11:33:32.103Z",
   "passed": 47,
   "failed": 0,
   "total": 47,
@@ -284,5 +284,117 @@
    "refused": true,
    "detail": "The chain breaks and the privacy check refuses the text."
   }
- ]
+ ],
+ "smoke": {
+  "ranAt": "2026-12-26T11:35:20.439Z",
+  "target": "the built site on a local server",
+  "commit": "7d7b0cb",
+  "browser": "chrome",
+  "routes": {
+   "checked": 84,
+   "ok": 84,
+   "problems": []
+  },
+  "consoleErrors": 0,
+  "axe": {
+   "pages": 68,
+   "violations": 0
+  },
+  "extra": [
+   {
+    "name": "chain F9 F7 F6 F3 F8 in one session",
+    "status": "pass"
+   },
+   {
+    "name": "reset",
+    "status": "pass"
+   },
+   {
+    "name": "tour",
+    "status": "pass"
+   },
+   {
+    "name": "correction loop",
+    "status": "pass"
+   },
+   {
+    "name": "verify and tamper",
+    "status": "pass"
+   },
+   {
+    "name": "routes live",
+    "status": "pass"
+   },
+   {
+    "name": "gap closes with a dated note",
+    "status": "pass"
+   },
+   {
+    "name": "privacy block",
+    "status": "pass"
+   },
+   {
+    "name": "coordinator cannot sign",
+    "status": "pass"
+   },
+   {
+    "name": "warning and injection notes",
+    "status": "pass"
+   },
+   {
+    "name": "AI off by hand",
+    "status": "pass"
+   },
+   {
+    "name": "slides use arrow keys",
+    "status": "pass"
+   },
+   {
+    "name": "404 page",
+    "status": "pass"
+   }
+  ],
+  "claims": {
+   "F1": {
+    "status": "pass",
+    "detail": "Passed at 390 px and 1280 px"
+   },
+   "F2": {
+    "status": "pass",
+    "detail": "Passed at 390 px and 1280 px"
+   },
+   "F3": {
+    "status": "pass",
+    "detail": "Passed at 390 px and 1280 px"
+   },
+   "F4": {
+    "status": "pass",
+    "detail": "Passed at 390 px and 1280 px"
+   },
+   "F5": {
+    "status": "pass",
+    "detail": "Passed at 390 px and 1280 px"
+   },
+   "F6": {
+    "status": "pass",
+    "detail": "Passed at 390 px and 1280 px"
+   },
+   "F7": {
+    "status": "pass",
+    "detail": "Passed at 390 px and 1280 px"
+   },
+   "F8": {
+    "status": "pass",
+    "detail": "Passed at 390 px and 1280 px"
+   },
+   "F9": {
+    "status": "pass",
+    "detail": "Passed at 390 px and 1280 px"
+   },
+   "F10": {
+    "status": "pass",
+    "detail": "Passed at 390 px and 1280 px"
+   }
+  }
+ }
 }

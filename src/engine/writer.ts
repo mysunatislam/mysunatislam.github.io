@@ -2,6 +2,7 @@ import { CODES, planOf } from '../data/policies'
 import type { CaseRecord, Finding, LabelledLine, Policy, Sentence } from './types'
 import { decisionDeadline } from './deadline'
 import { localDate } from './dates'
+import { CLOSING } from './ondevice'
 export interface WriterMemory { style: 'plain' | 'formal'; signer: string; extra: string[] }
 const clean = (t: string) => t.replace(/\.$/, '')
 const quote = (l: LabelledLine) => `"${clean(l.text)}." [L${l.line_no}]`
@@ -30,7 +31,7 @@ export function writeLetter(rec: CaseRecord, policy: Policy, lines: LabelledLine
     }
   }
   for (const n of neededLines(findings, lines, mem.extra)) if (!used.has(n)) out.push(S(`This plan often asks for this item: ${quote(lines.find((x) => x.line_no === n)!)}`, n))
-  out.push(S(`Reviewed and signed by ${mem.signer || rec.doctor}.`))
+  out.push(S(CLOSING), S(`Reviewed and signed by ${mem.signer || rec.doctor}.`))
   return out
 }
 export function writeAppeal(rec: CaseRecord, policy: Policy, lines: LabelledLine[], findings: Finding[], appealBy: string, ruleId: string, signer: string): { sentences: Sentence[]; key: number | null } {

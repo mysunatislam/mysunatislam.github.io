@@ -139,7 +139,7 @@ export function Letters() {
       <div className="flex flex-wrap gap-2"><button className="btn" onClick={() => act.addSentence(id, 'Patient also completed 12 weeks of chiropractic care.')}>Add unsupported sentence</button><button className="btn-p" disabled={issues.length > 0 || k.letterApproved} onClick={() => act.approveLetter(id)}>{issues.length > 0 && <Lock size={17} aria-hidden />}{k.letterApproved ? 'Approved' : 'Approve as doctor (demo)'}</button><CopyBtn text={plain} label="Copy letter" /></div>
       {issues.length > 0 && <p role="alert" className="mt-2 font-semibold text-red">Approve is locked: {issues.length} sentence needs a source.</p>}
       <form className="mt-4" onSubmit={(e) => { e.preventDefault(); const m = act.addSentence(id, txt); setErr(m); if (!m) setTxt('') }}><label className="font-semibold" htmlFor="own">Add your own sentence. End it with a line, such as [L3]</label><input id="own" className="field mt-1" maxLength={400} value={txt} onChange={(e) => setTxt(e.target.value)} /><p role="alert" className="text-red">{err}</p><button className="btn mt-1">Add sentence</button></form>
-      <p className="mt-3 text-sm text-soft">Written from templates in this browser. Style: {s.memory.style}. <Link className="link" to="/app/settings">Change style or signer</Link></p></Card>}
+      <p className="mt-3 text-sm text-soft">Clinical sentences come from templates in this browser. If your browser has a built-in model, it may reword only the thank-you line. Style: {s.memory.style}. <Link className="link" to="/app/settings">Change style or signer</Link></p></Card>}
   </Page>
 }
 

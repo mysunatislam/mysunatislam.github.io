@@ -13,6 +13,7 @@ import { can, ROLE_NAME, type Action } from './engine/roles'
 import type { AiLevel, AuditRow, CaseRecord, Label, Role, Sentence } from './engine/types'
 import { neededLines, writeAppeal, writeLetter } from './engine/writer'
 import { buildPacket } from './engine/fhir'
+import { CLOSING, closingLine } from './engine/ondevice'
 
 export type Lang = 'en' | 'es' | 'bn'
 export interface CaseState {
@@ -132,7 +133,7 @@ export const act = {
   tour(tour: State['tour']) { set((s) => ({ ...s, tour, role: tour && tour.step === 0 ? (tour.id === 'user' ? 'coordinator' : 'steward') : s.role })) },
   read(id: string, quiet = false) {
     const a = actor('read_chart'); const run = runCase(state, id)
-    set((s) => log(patch(s, id, { read: true, steps: run.steps }), `Relay for ${a.name}`, `Read the chart of ${id}`, '', JSON.stringify(run.steps.map((x) => ({ agent: x.agent, input_id: x.input_id, confidence: x.confidence, rule_ids: x.rule_ids, ms: x.ms, approved_by: x.approved_by })))))
+    set((s) => log(patch(s, id, { read: true, steps: run.steps }), `Relay for ${a.name}`, `Read the chart of ${id}`, '', JSON.stringify(run.steps.map((x) => ({ agent: x.agent, input_id: x.input_id, output: x.output, confidence: x.confidence, rule_ids: x.rule_ids, ms: x.ms, approved_by: x.approved_by })))))
     if (!quiet) say(run.total ? `${run.met} of ${run.total} met` : "I don't have a rule for this plan")
   },
   ensureRead(id: string) { if (!cs(state, id).read) { act.read(id, true); return true } return false },
@@ -175,7 +176,8 @@ export const act = {
     say(`Sent (simulated). Nothing left this browser. Due ${d.label}.`)
     return []
   },
-  letter(id: string) { const did = act.ensureRead(id); const r = record(state, id)!, run = runCase(state, id); if (!run.policy) return did; const text = writeLetter(r, run.policy, run.lines, run.findings, mem(state, r)); set((s) => log(patch(s, id, { letter: text, letterApproved: false }), `Writer for ${actor('edit_letter').name}`, `Created letter for ${id}`, '', `${text.length} sentences`)); return did },
+  letter(id: string) { const did = act.ensureRead(id); const r = record(state, id)!, run = runCase(state, id); if (!run.policy) return did; const text = writeLetter(r, run.policy, run.lines, run.findings, mem(state, r)); set((s) => log(patch(s, id, { letter: text, letterApproved: false }), `Writer for ${actor('edit_letter').name}`, `Created letter for ${id}`, '', `${text.length} sentences`)); void act.polish(id); return did },
+  async polish(id: string) { const c = await closingLine(); if (c.mode === 'template') return; set((s) => { const l = cs(s, id).letter; return l && !cs(s, id).letterApproved ? log(patch(s, id, { letter: l.map((x) => (x.text === CLOSING ? { ...x, text: c.text } : x)) }), 'Writer', `On-device model reworded the closing line for ${id}`, CLOSING, c.text) : s }) },
   addSentence(id: string, text: string): string { const c = checkInput(text); if (!c.ok) return c.reason; set((s) => { const l = cs(s, id).letter ?? []; const n = +(text.match(/\[L(\d+)\]\s*$/)?.[1] ?? 0) || null; return log(patch(s, id, { letterApproved: false, letter: [...l.slice(0, -1), { text, kind: 'clinical', line_no: n, case_id: id, user_added: true }, ...l.slice(-1)] }), actor('edit_letter').name, `Added a sentence to the letter for ${id}`, '', text) }); return '' },
   dropSentence(id: string, i: number) { set((s) => log(patch(s, id, { letterApproved: false, letter: cs(s, id).letter!.filter((_, j) => j !== i) }), actor('edit_letter').name, `Removed a sentence from the letter for ${id}`)) },
   approveLetter(id: string) { const r = record(state, id)!, a = actor('approve_letter', r); set((s) => log(patch(s, id, { letterApproved: true }), a.name, `Approved the letter for ${id}`, 'draft', 'approved')); say(`Letter approved by ${a.name}.`) },
