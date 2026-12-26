@@ -1,0 +1,46 @@
+@import 'tailwindcss';
+@theme {
+  --font-sans: 'Inter', 'Hind Siliguri', system-ui, sans-serif;
+  --color-teal: #0f4c5c;
+  --color-tealdk: #0a3641;
+  --color-mist: #e6eff1;
+  --color-paper: #f8faf9;
+  --color-ink: #17282d;
+  --color-soft: #4a5f66;
+  --color-line: #cfdcdf;
+  --color-amberbg: #fdf1d8;
+  --color-amber: #7a4b00;
+  --color-redbg: #fdeaea;
+  --color-red: #a41c1c;
+  --color-okbg: #e2f3ea;
+  --color-ok: #14613d;
+}
+html { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); -webkit-text-size-adjust: 100%; }
+body { margin: 0; line-height: 1.55; overflow-wrap: anywhere; }
+:lang(bn) { font-family: 'Hind Siliguri', 'Inter', sans-serif; line-height: 1.75; }
+:focus-visible { outline: 3px solid #b86e00; outline-offset: 2px; border-radius: 4px; }
+h1, h2, h3 { text-wrap: balance; line-height: 1.2; }
+@layer components {
+  .btn, .btn-p { @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-teal bg-white px-4 py-2 text-[15px] font-semibold text-teal no-underline hover:bg-mist ; }
+  .btn-p { @apply bg-teal text-white hover:bg-tealdk; }
+  .btn:disabled, .btn-p:disabled { @apply cursor-not-allowed border-line bg-paper text-soft; }
+  .field { @apply min-h-11 w-full rounded-lg border border-[#7b9198] bg-white px-3 py-2 text-base text-ink; }
+  .card { @apply rounded-xl border border-line bg-white p-4 sm:p-5; }
+  .link { @apply text-teal underline underline-offset-2 hover:text-tealdk; }
+  .tlink { @apply inline-flex min-h-11 items-center text-teal underline underline-offset-2; }
+  .h1 { @apply text-2xl font-bold text-tealdk sm:text-3xl; }
+  .h2 { @apply text-lg font-bold text-tealdk sm:text-xl; }
+  .lead { @apply mt-2 max-w-[68ch] text-soft; }
+  .tbl { @apply w-full border-collapse text-left text-[15px]; }
+  .tbl th { @apply border-b-2 border-line px-2 py-2 text-sm font-semibold text-soft; }
+  .tbl td { @apply border-b border-line px-2 py-2 align-top; }
+}
+@media (max-width: 639px) {
+  .stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stack, .stack tbody, .stack tr, .stack td, .stack th[scope='row'] { display: block; width: 100%; }
+  .stack tr { border: 1px solid var(--color-line); border-radius: 10px; margin-bottom: 10px; padding: 6px 10px; background: #fff; }
+  .stack td, .stack th[scope='row'] { border: 0; padding: 4px 0; }
+  .stack td[data-l]::before { content: attr(data-l) ': '; font-weight: 600; color: var(--color-soft); }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+@media print { header, nav, footer { display: none !important; } }
