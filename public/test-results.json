@@ -314,9 +314,9 @@
   }
  ],
  "smoke": {
-  "ranAt": "2026-12-26T11:43:13.696Z",
-  "target": "the built site on a local server",
-  "commit": "13db1f2",
+  "ranAt": "2026-12-26T11:45:35.526Z",
+  "target": "https://mysunatislam.github.io",
+  "commit": "4b729c8",
   "browser": "chrome",
   "routes": {
    "checked": 84,
@@ -358,15 +358,19 @@
     "status": "pass"
    },
    {
+    "name": "all ten in one session, F1 to F10",
+    "status": "pass"
+   },
+   {
     "name": "verify and tamper",
     "status": "pass"
    },
    {
-    "name": "routes live",
+    "name": "all ten in one session, F10 to F1",
     "status": "pass"
    },
    {
-    "name": "all ten in one session, F1 to F10",
+    "name": "routes live",
     "status": "pass"
    },
    {
@@ -375,10 +379,6 @@
    },
    {
     "name": "privacy block",
-    "status": "pass"
-   },
-   {
-    "name": "all ten in one session, F10 to F1",
     "status": "pass"
    },
    {
