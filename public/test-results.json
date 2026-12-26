@@ -1,6 +1,6 @@
 {
  "unit": {
-  "ranAt": "2026-12-26T11:41:39.063Z",
+  "ranAt": "2026-12-26T11:42:43.781Z",
   "passed": 54,
   "failed": 0,
   "total": 54,
@@ -314,9 +314,9 @@
   }
  ],
  "smoke": {
-  "ranAt": "2026-12-26T11:42:15.085Z",
+  "ranAt": "2026-12-26T11:43:13.696Z",
   "target": "the built site on a local server",
-  "commit": "dde942f",
+  "commit": "13db1f2",
   "browser": "chrome",
   "routes": {
    "checked": 84,
@@ -366,7 +366,7 @@
     "status": "pass"
    },
    {
-    "name": "all ten in one session, F10 to F1",
+    "name": "all ten in one session, F1 to F10",
     "status": "pass"
    },
    {
@@ -374,11 +374,11 @@
     "status": "pass"
    },
    {
-    "name": "all ten in one session, F1 to F10",
+    "name": "privacy block",
     "status": "pass"
    },
    {
-    "name": "privacy block",
+    "name": "all ten in one session, F10 to F1",
     "status": "pass"
    },
    {
