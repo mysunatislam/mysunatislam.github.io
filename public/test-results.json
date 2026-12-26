@@ -1,9 +1,9 @@
 {
  "unit": {
-  "ranAt": "2026-12-26T11:33:32.103Z",
-  "passed": 47,
+  "ranAt": "2026-12-26T11:41:39.063Z",
+  "passed": 54,
   "failed": 0,
-  "total": 47,
+  "total": 54,
   "tests": [
    {
     "name": "deadlines at the demo clock Medicare Advantage standard",
@@ -139,6 +139,34 @@
    },
    {
     "name": "text rules dates and lengths",
+    "status": "passed"
+   },
+   {
+    "name": "safety raises a warning: New loss of bladder control since yesterday.",
+    "status": "passed"
+   },
+   {
+    "name": "safety raises a warning: Fever of 39 with back pain.",
+    "status": "passed"
+   },
+   {
+    "name": "safety raises a warning: History of breast cancer with new back pain.",
+    "status": "passed"
+   },
+   {
+    "name": "safety warning words under another label need a person",
+    "status": "passed"
+   },
+   {
+    "name": "safety no sample line has unread warning words",
+    "status": "passed"
+   },
+   {
+    "name": "safety an approval is checked again when the date, code or plan changes",
+    "status": "passed"
+   },
+   {
+    "name": "safety on-device wording is refused if it adds facts",
     "status": "passed"
    },
    {
@@ -286,9 +314,9 @@
   }
  ],
  "smoke": {
-  "ranAt": "2026-12-26T11:35:20.439Z",
+  "ranAt": "2026-12-26T11:42:15.085Z",
   "target": "the built site on a local server",
-  "commit": "7d7b0cb",
+  "commit": "dde942f",
   "browser": "chrome",
   "routes": {
    "checked": 84,
@@ -302,7 +330,19 @@
   },
   "extra": [
    {
-    "name": "chain F9 F7 F6 F3 F8 in one session",
+    "name": "approve and send with a letter",
+    "status": "pass"
+   },
+   {
+    "name": "more menu",
+    "status": "pass"
+   },
+   {
+    "name": "signature drops when a finding changes",
+    "status": "pass"
+   },
+   {
+    "name": "approval check",
     "status": "pass"
    },
    {
@@ -326,7 +366,15 @@
     "status": "pass"
    },
    {
+    "name": "all ten in one session, F10 to F1",
+    "status": "pass"
+   },
+   {
     "name": "gap closes with a dated note",
+    "status": "pass"
+   },
+   {
+    "name": "all ten in one session, F1 to F10",
     "status": "pass"
    },
    {
